@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Flash oynatıcı</title>
+<meta name="claude:search" content="Telefonda Flash oyunu oynatıcı. SWF veya ZIP dosyası seçilir, oyun listesine eklenir ve ekrandaki yön tuşları ile oynanır. Kırmızı bir el konsolu gibi görünür. Ruffle tabanlı Flash player, SWF player, emülatör.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Flash">
+<style>
+:root{color-scheme:light;--red:#c42a1c;--deep:#8e1a10;--cream:#fff3dc;--ink:#2b0f0a;--sun:#ffc53d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--red)}
+body{margin:0;background:var(--red);color:var(--cream);font:17px/1.45 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#home{max-width:640px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom))}
+h1{font-size:36px;line-height:1.05;margin:4px 0 18px;font-weight:800}
+.screen{background:#182454;border-radius:22px;border:12px solid var(--ink);padding:26px 18px;text-align:center}
+#add{display:block;width:100%;background:var(--sun);color:var(--ink);font-weight:800;font-size:20px;border-radius:16px;padding:16px}
+.screen p{margin:14px 0 0;font-size:15px}
+#bar{height:8px;border-radius:4px;background:#ffffff30;margin-top:16px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--sun)}
+#msg{background:var(--cream);color:var(--ink);border-radius:14px;padding:12px 14px;margin:14px 0 0}
+h2{font-size:22px;margin:28px 0 10px}
+#list{display:grid;gap:10px}
+.g{display:flex;background:var(--cream);color:var(--ink);border-radius:16px;overflow:hidden}
+.g button{background:none}.g .p{flex:1;text-align:left;padding:12px 16px}.g b{display:block;overflow-wrap:anywhere;line-height:1.25}.g small{font-size:14px;color:#75453a}
+.g .d{padding:0 16px;color:var(--deep);font-weight:700}
+.note{font-size:15px;margin-top:24px}
+</style>
+<main id="home"><h1>Flash oynatıcı</h1>
+<div class="screen"><button id="add">Oyun ekle</button><input id="file" type="file" multiple hidden>
+<p>SWF dosyasını seç. Oyun birden çok dosyadan oluşuyorsa klasörü ZIP yapıp seç.</p>
+<div id="bar"><i></i></div><p id="st">Motor yükleniyor</p></div>
+<div id="msg" role="status" hidden></div>
+<h2>Oyunlarım</h2><div id="list"></div>
+<p class="note">Oyunlar ve kayıtlar yalnızca bu telefonda, bu sayfanın içinde durur. Uygulamayı ana ekrandan silersen onlar da silinir; orijinal dosyaları sakla.</p></main>
+<style>
+#play{position:fixed;inset:0;background:#000;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:none}
+#stage{position:absolute;inset:0;isolation:isolate;z-index:0}#tl{position:absolute;inset:0;z-index:1;touch-action:none}#pad,#top,#set{z-index:2}
+#stage ruffle-player{width:100%;height:100%;display:block}
+.k{z-index:2;position:absolute;display:grid;place-items:center;border-radius:50%;background:#fff3dc38;border:2px solid #fff3dc90;color:#fff;font-weight:800;touch-action:none;text-shadow:0 1px 3px #000}
+.k.on{background:var(--sun);color:var(--ink);text-shadow:none}
+#dp{border-radius:28%}#dp i{position:absolute;font-style:normal;opacity:.65;font-size:22px;line-height:1}#dp i.on{opacity:1;color:var(--sun)}
+#top{position:absolute;right:calc(8px + env(safe-area-inset-right));top:calc(6px + env(safe-area-inset-top));display:flex;gap:6px}
+#top button{background:#000a;border:1px solid #ffffff50;border-radius:12px;padding:0 12px;font-size:14px;font-weight:700;color:#fff}
+@media(orientation:portrait){#play:not(.full) #stage{top:calc(58px + env(safe-area-inset-top));bottom:46%}#pad{position:absolute;inset:54% 0 0;background:var(--red)}}
+#play.full #top.open{max-width:calc(100% - 16px);flex-wrap:wrap;justify-content:flex-end}
+@media(orientation:landscape){#top{flex-direction:column;top:8px}}
+#play.rot{inset:auto;left:100vw;top:0;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}
+#play.full #top{flex-direction:row;top:8px;right:max(8px,env(safe-area-inset-right));left:auto}
+#top:not(.open) button:not(#menu){display:none}#top:not(.open) #menu{opacity:.45}#menu{min-width:44px;font-size:20px!important}
+#mods{position:fixed;inset:0;background:var(--red);overflow:auto;padding:calc(20px + env(safe-area-inset-top)) 18px 40px}#mods>div{max-width:604px;margin:auto}
+#mods h2{margin:0 0 8px;overflow-wrap:anywhere}#mods button.y{background:var(--sun);color:var(--ink);border-radius:14px;padding:12px 18px;font-weight:800;margin:8px 8px 8px 0}
+#mods label{display:block;margin:14px 0}#mods select{width:100%;min-height:44px;font:inherit;font-size:16px;border-radius:10px;padding:0 8px;background:#fff;color:var(--ink);border:0}
+#mf{display:grid;gap:6px;margin-top:12px}
+#set{position:absolute;inset:auto 0 0;max-height:88%;overflow:auto;touch-action:pan-y;background:var(--cream);color:var(--ink);border-radius:22px 22px 0 0;padding:16px 18px calc(20px + env(safe-area-inset-bottom));max-width:640px;margin:auto}
+#set h2{margin:0;flex:1}#set .r{display:flex;align-items:center;gap:10px;margin:12px 0;flex-wrap:wrap}#set label{flex:1 1 130px;font-size:15px}
+#set select,#set input{font:inherit;font-size:16px;width:100%;min-height:44px;border-radius:10px;border:1px solid #b98e80;background:#fff;color:var(--ink);padding:0 8px}
+#set input{padding:0;accent-color:var(--red)}
+#set button{background:var(--red);color:#fff;border-radius:12px;padding:0 16px;font-weight:700}
+#set p{font-size:14px;margin:4px 0}
+#pick{position:absolute;inset:0;z-index:3;background:#000a;display:grid;place-items:center;padding:16px;touch-action:pan-y}
+#pick>div{width:100%;max-width:440px;max-height:85%;overflow:auto;background:var(--cream);color:var(--ink);border-radius:20px;padding:16px 18px}
+#pick .r{display:flex;align-items:center;gap:10px;margin:0 0 10px}#pick h2{margin:0;flex:1;font-size:20px}
+#pick button.c{background:#0002;color:var(--ink);border-radius:12px;padding:0 14px;font-weight:700}
+#pick button.y{display:block;width:100%;background:var(--sun);color:var(--ink);border-radius:14px;padding:12px 16px;font-weight:800;margin:0 0 12px}
+#pl{display:grid;gap:8px}#pl button{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid #d9b8aa;border-radius:12px;padding:10px 14px;font-weight:700;overflow-wrap:anywhere}
+#pick p{font-size:14px;color:#75453a;margin:8px 0 0}
+</style>
+<div id="play" hidden><div id="stage"></div><div id="tl"></div>
+<div id="pad"><div id="dp" class="k"><i>▲</i><i>▶</i><i>▼</i><i>◀</i></div></div>
+<div id="top"><button id="menu" aria-label="Menü">≡</button><button id="exit">Çık</button><button id="gm">Oyun menüsü</button><button id="mode"></button><button id="fit">Doldur</button><button id="hide">Tuşlar</button><button id="gear">Ayar</button></div>
+<div id="set" hidden><div class="r"><h2>Oyun ayarları</h2><button id="close">Tamam</button></div>
+<div class="r"><label>Yön tuşları<select id="s-dir"><option value="ok">Ok tuşları</option><option value="wasd">WASD</option></select></label>
+<label>Tuş boyutu<input id="s-size" type="range" min="70" max="140"></label></div>
+<div class="r" id="keys"></div>
+<div class="r"><label>Görüntü<select id="s-res"><option value="1">Hızlı</option><option value="1.5">Dengeli</option><option value="3">Keskin</option></select></label>
+<label>İki parmak<select id="s-pin"><option value="oyun">Oyun içi zum</option><option value="resim">Resmi büyüt</option></select></label>
+<label>Menü tuşu<select id="s-mk"></select></label>
+<label>Kare hızı<select id="s-fps"><option value="0">Orijinal</option><option value="24">24</option><option value="30">30</option><option value="45">45</option><option value="60">60</option></select></label>
+<label>Çizim motoru<select id="s-ren"><option value="">Otomatik</option><option value="webgl">WebGL</option><option value="wgpu-webgl">WebGL 2</option><option value="canvas">Canvas</option></select></label></div>
+<p>Görüntü, kare hızı ve çizim motoru değişince Yeniden başlat düğmesine bas. Kare hızını artırmak çoğu oyunu hızlandırır.</p>
+<div class="r"><button id="apply">Yeniden başlat</button></div></div>
+<div id="pick" hidden><div><div class="r"><h2>Mod / dosya seç</h2><button class="c" id="pcancel">İptal</button></div>
+<button class="y" id="pbtn">Telefondan dosya seç</button>
+<div id="pl"></div><p id="pnote"></p></div></div></div>
+<div id="mods" hidden><div><h2 id="mt"></h2><p>Mod dosyalarını (SWF, TXT, PNG) veya mod paketinin ZIP halini ekle. Aynı adlı dosya varsa yenisi onun yerine geçer.</p>
+<button class="y" id="madd">Mod ekle</button><button class="y" id="mdone">Bitti</button><input id="mfile" type="file" multiple hidden>
+<label>Oyunu başlatan dosya<select id="mmain"></select></label><p id="mmsg" role="status"></p><div id="mf"></div></div></div>
+<script src="ruffle.js"></script>
+<script>{
+const $=i=>document.getElementById(i),WASM='ruffle_web_bg.QDRSAAAZ.wasm';
+const KEYS={Boşluk:[' ','Space',32],Enter:['Enter','Enter',13],Ctrl:['Control','ControlLeft',17],Shift:['Shift','ShiftLeft',16],Esc:['Escape','Escape',27],Tab:['Tab','Tab',9],'▲':['ArrowUp','ArrowUp',38],'▶':['ArrowRight','ArrowRight',39],'▼':['ArrowDown','ArrowDown',40],'◀':['ArrowLeft','ArrowLeft',37]};
+for(const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')KEYS[c]=[c.toLowerCase(),'Key'+c,c.charCodeAt(0)];
+for(const c of '0123456789')KEYS[c]=[c,'Digit'+c,48+ +c];
+const DIR={ok:['▲','▶','▼','◀'],wasd:['W','D','S','A']};
+const DEF={dir:'ok',size:100,res:'1.5',fps:'0',ren:'',b:['Boşluk','Z','X','Enter'],pad:false,fit:'showAll',v:2,touch:'gez',pinch:'resim',mk:''};
+const DEMO='RldTBscFAABwAA+gAAC7gAAeAgB/AgMAAAAYJFS/ACsAAAABAHAAD6AnYLuAAQDWeDwAEA4AAAJ2H6PoAAAfQAAA8D7wYAAAfQAA/EAAvwApAAAAAgBVgKBJCgABAP/svgAQDgAAH8kfoCgAXx9/sD/YPv9gAFB9AUD9CAC/ACgAAAADADgHgB4AAQD///8AEA4AAAAAH6AHgAAfQAAADz7/4gAAfQAA/8QA/wkgAAAABAABAL8GCgAAAAYBAAIAIAAAAAB/AAAAAAA/AAAAAAC/BgoAAAAGAQABACAAAAAAvwYKAAAABgIAAwAgE4gM0L8GCgAAAAYDAAMAIAjoHYi/BgoAAAAGBAADACAgWBPYvwYKAAAABgUAAwAgDSAEYL8GCgAAAAYGAAMAIAYYAZC/BgoAAAAGBwADACAg0BaovwYKAAAABggAAwAgF+ggqL8GCgAAAAYJAAMAIAV4CYi/BgoAAAAGCgADACAqWBYwvwYKAAAABgsAAwAgHYgLuL8GCgAAAAYMAAMAIA6IIcC/BgoAAAAGDQADACAJOAtAvwYKAAAABg4AAwAgEdABuL8GCgAAAAYPAAMAIDQIIPi/BgoAAAAGEAADACAVkCCovwYKAAAABhEAAwAgFoAIcL8GCgAAAAYSAAMAIA3oDSC/BgoAAAAGEwADACAX6BnIvwYKAAAABhQAAwAgOzgi2L8GCgAAAAYVAAMAIB54BDi/BgoAAAAGFgADACAxOA44vwYKAAAABhcAAwAgNmAQQL8GCgAAAAYYAAMAIClACqC/BgoAAAAGGQADACAPAAqgvwYKAAAABhoAAwAgJpgL4L8GCgAAAAYbAAMAIAfQIXC/BgwAAAAmPAAEACAfQBdwcAA/A4sBAACWDwAHJQAAAAcBAAAAAEtleQAclggAAGlzRG93bgBSEp0CACcAlgMAAHAAHJYEAABfeACWAwAAcAAclgQAAF94AE6WBQAH+v///0dPlg8ABycAAAAHAQAAAABLZXkAHJYIAABpc0Rvd24AUhKdAgAnAJYDAABwAByWBAAAX3gAlgMAAHAAHJYEAABfeABOlgUABwYAAABHT5YPAAcmAAAABwEAAAAAS2V5AByWCAAAaXNEb3duAFISnQIAJwCWAwAAcAAclgQAAF95AJYDAABwAByWBAAAX3kATpYFAAf6////R0+WDwAHKAAAAAcBAAAAAEtleQAclggAAGlzRG93bgBSEp0CACcAlgMAAHAAHJYEAABfeQCWAwAAcAAclgQAAF95AE6WBQAHBgAAAEdPlg8AByAAAAAHAQAAAABLZXkAHJYIAABpc0Rvd24AUhKdAgA1AJYDAABwAByWCwAAX3JvdGF0aW9uAJYDAABwAByWCwAAX3JvdGF0aW9uAE6WBQAHDAAAAEdPAH8AAAAAAD8DiwEAAJYPAAclAAAABwEAAAAAS2V5AByWCAAAaXNEb3duAFISnQIAJwCWAwAAcAAclgQAAF94AJYDAABwAByWBAAAX3gATpYFAAf6////R0+WDwAHJwAAAAcBAAAAAEtleQAclggAAGlzRG93bgBSEp0CACcAlgMAAHAAHJYEAABfeACWAwAAcAAclgQAAF94AE6WBQAHBgAAAEdPlg8AByYAAAAHAQAAAABLZXkAHJYIAABpc0Rvd24AUhKdAgAnAJYDAABwAByWBAAAX3kAlgMAAHAAHJYEAABfeQBOlgUAB/r///9HT5YPAAcoAAAABwEAAAAAS2V5AByWCAAAaXNEb3duAFISnQIAJwCWAwAAcAAclgQAAF95AJYDAABwAByWBAAAX3kATpYFAAcGAAAAR0+WDwAHIAAAAAcBAAAAAEtleQAclggAAGlzRG93bgBSEp0CADUAlgMAAHAAHJYLAABfcm90YXRpb24AlgMAAHAAHJYLAABfcm90YXRpb24ATpYFAAcMAAAAR08AfwAAAAAAPwAAAAAA';
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const say=t=>{$('msg').hidden=!t;$('msg').textContent=t||''};
+
+/* Lower pixel ratio = far fewer pixels for Ruffle to draw. */
+let ratio=1.5;const real=window.devicePixelRatio||1;
+try{Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:()=>Math.min(real,ratio)})}catch{}
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+
+/* Engine is fetched once with progress; game-relative requests come from the ZIP. */
+const mime=n=>({swf:'application/x-shockwave-flash',txt:'text/plain;charset=utf-8',xml:'application/xml',json:'application/json',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',mp3:'audio/mpeg',wav:'audio/wav'}[n.split('.').pop().toLowerCase()]||'application/octet-stream');
+const norm=s=>s.replace(/\\/g,'/').toLowerCase();
+const net=window.fetch.bind(window);let files=null,missing=new Set;
+const engine=(async()=>{const r=await net(WASM);if(!r.ok)throw Error('HTTP '+r.status);
+ const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;$('bar').firstChild.style.width=Math.min(100,n/146383.26)+'%'}
+ $('bar').hidden=true;$('st').textContent='Hazır';return new Blob(a,{type:'application/wasm'})})();
+engine.catch(e=>{$('st').textContent='Motor yüklenemedi. Bağlantını kontrol edip sayfayı yenile. ('+e.message+')'});
+window.fetch=async(q,o)=>{const u=new URL(typeof q==='string'?q:q.url||String(q),document.baseURI);
+ if(u.pathname.endsWith(WASM))return new Response(await engine,{headers:{'Content-Type':'application/wasm'}});
+ if(files&&/^https?:$/.test(u.protocol)){const p=norm(decodeURIComponent(u.pathname)),base=p.split('/').pop();
+  const hit=files.find(f=>p.endsWith('/'+norm(f.name)))||files.find(f=>norm(f.name).split('/').pop()===base);
+  if(hit)return new Response(hit.data.slice(0),{headers:{'Content-Type':mime(hit.name)}});
+  if(u.origin===location.origin){missing.add(base);return new Response('',{status:404})}}
+ return net(q,o)};
+
+/* Storage: IndexedDB, or memory when the browser refuses it. */
+let mem=new Map,db=null;
+const opened=new Promise(r=>{try{const q=indexedDB.open('flash',1);q.onupgradeneeded=()=>q.result.createObjectStore('g',{keyPath:'id'});q.onsuccess=()=>{db=q.result;r()};q.onerror=q.onblocked=()=>r();setTimeout(r,3000)}catch{r()}});
+const tx=(m,f)=>new Promise((r,j)=>{const t=db.transaction('g',m),q=f(t.objectStore('g'));t.oncomplete=()=>r(q.result);t.onerror=t.onabort=()=>j(t.error)});
+const all=async()=>{await opened;return db?tx('readonly',s=>s.getAll()):[...mem.values()]};
+const put=async g=>{await opened;return db?tx('readwrite',s=>s.put(g)):void mem.set(g.id,g)};
+const del=async id=>db?tx('readwrite',s=>s.delete(id)):void mem.delete(id);
+
+async function unzip(buf){const v=new DataView(buf),u=new Uint8Array(buf);let e=u.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error('ZIP okunamadı');
+ let n=v.getUint16(e+10,true),p=v.getUint32(e+16,true);const out=[];
+ while(n--){const fl=v.getUint16(p+8,true),m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true);
+  const name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
+  if(name.endsWith('/')||/__MACOSX|\.DS_Store/.test(name))continue;if(fl&1)throw Error('ZIP şifreli, önce şifresini kaldır');
+  const s=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true),raw=u.slice(s,s+cs);
+  if(m===0)out.push({name,data:raw.buffer});else if(m===8)out.push({name,data:await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()});else throw Error('ZIP sıkıştırma türü desteklenmiyor')}
+ return out}
+const isSwf=d=>{const h=new Uint8Array(d,0,Math.min(3,d.byteLength));return /^[FCZ]WS$/.test(String.fromCharCode(...h))};
+
+async function addFiles(fs){say('Ekleniyor');const bad=[];let ok=0;
+ for(const f of fs)try{const d=await f.arrayBuffer(),h=new Uint8Array(d,0,Math.min(4,d.byteLength));let fl,main;
+  if(h[0]===80&&h[1]===75){fl=await unzip(d);const sw=fl.filter(x=>isSwf(x.data));if(!sw.length)throw Error('içinde SWF yok');
+   const depth=x=>x.name.split('/').length;sw.sort((a,b)=>depth(a)-depth(b)||b.data.byteLength-a.data.byteLength);main=sw[0].name}
+  else if(isSwf(d)){fl=[{name:f.name,data:d}];main=f.name}
+  else throw Error(h[0]===82&&h[1]===97?'RAR açılmıyor, ZIP olarak kaydet':'Flash dosyası değil');
+  await put({id:Date.now()+'-'+Math.random().toString(36).slice(2),name:f.name.replace(/\.(swf|zip)$/i,''),main,files:fl,size:d.byteLength,set:{...DEF,touch:undefined,b:[...DEF.b]}});ok++}
+ catch(e){bad.push(f.name+': '+(e.name==='QuotaExceededError'?'telefonda yer kalmadı':e.message))}
+ say(bad.length?bad.join('\n'):db?'':'Eklendi, ancak bu tarayıcı kayda izin vermiyor. Sayfa kapanınca oyun listeden silinir.');draw()}
+
+async function draw(){const l=$('list'),gs=(await all()).reverse();l.textContent='';
+ gs.push({id:'demo',name:'Tuş denemesi',main:'demo.swf',demo:1,files:[{name:'demo.swf',data:b64(DEMO).buffer}],set:{...DEF,pad:true,b:[...DEF.b]}});
+ for(const g of gs){const c=document.createElement('div');c.className='g';const p=document.createElement('button');p.className='p';const b=document.createElement('b'),s=document.createElement('small');b.textContent=g.name;
+  s.textContent=g.demo?'Uçağı yön tuşlarıyla sür, Boşluk ile döndür':(g.size/1048576).toFixed(1).replace('.',',')+' MB'+(g.files.length>1?', '+g.files.length+' dosya':'');p.append(b,s);p.onclick=()=>start(g);c.append(p);
+  if(!g.demo){const m=document.createElement('button');m.className='d';m.textContent='Modlar';m.onclick=()=>openMods(g);c.append(m);const d=document.createElement('button');d.className='d';d.textContent='Sil';d.onclick=async()=>{if(d.textContent==='Sil'){d.textContent='Emin misin?';setTimeout(()=>d.textContent='Sil',3000)}else{await del(g.id);draw()}};c.append(d)}l.append(c)}}
+
+/* Wide view: the game only paints 700px of its stage. On a copy in memory, widen its masks and add
+   mirrored copies of its background on both sides, so a wide screen is filled without cropping. */
+async function widen(buf){const u=new Uint8Array(buf);let b;if(u[0]===67)b=new Uint8Array(await new Response(new Blob([u.subarray(8)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());else if(u[0]===70)b=u.subarray(8);else return null;
+ const dv=(x)=>new DataView(x.buffer,x.byteOffset,x.byteLength),start=((5+4*(b[0]>>3)+7)>>3)+4;
+ const read=(x,p)=>{const v=dv(x),o=[];while(p<x.length){const c=v.getUint16(p,true);let l=c&63;p+=2;if(l===63){l=v.getUint32(p,true);p+=4}o.push([c>>6,x.subarray(p,p+l)]);p+=l}return o};
+ const cat=a=>{const o=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let p=0;for(const x of a){o.set(x,p);p+=x.length}return o};
+ const tag=(t,d)=>{const h=new Uint8Array(6),v=new DataView(h.buffer);v.setUint16(0,t<<6|63,true);v.setUint32(2,d.length,true);return cat([h,d])};
+ const mat=(sx,tx)=>{let s='1'+(20).toString(2).padStart(5,'0');const f=(n,w)=>(n&(2**w-1)).toString(2).padStart(w,'0');s+=f(sx*65536,20)+f(65536,20)+'0'+f(17,5)+f(tx*20,17)+f(0,17);s=s.padEnd(Math.ceil(s.length/8)*8,'0');return Uint8Array.from(s.match(/.{8}/g),x=>parseInt(x,2))};
+ const tags=read(b,start),sym={};
+ for(const[t,x]of tags)if(t===76){const v=dv(x);let n=v.getUint16(0,true),p=2;while(n--){const id=v.getUint16(p,true);let e=p+2;while(x[e])e++;sym[new TextDecoder().decode(x.subarray(p+2,e))]=id;p=e+1}}
+ if(!sym.ScreenMask||!sym.Background)return null;
+ const flash=new Set;const place=(d,ch,m)=>{const o=new Uint8Array(5);o[0]=m?6:3;o[1]=d&255;o[2]=d>>8;o[3]=ch&255;o[4]=ch>>8;return tag(26,m?cat([o,m]):o)};
+ for(const[t,x]of tags)if(t===39&&dv(x).getUint16(0,true)===sym['obj.ScreenEffects'])for(const[k,y]of read(x,4))if(k===26&&y[0]&2)flash.add(dv(y).getUint16(3,true));
+ const out=tags.map(([t,x])=>{if(t!==39)return tag(t,x);const id=dv(x).getUint16(0,true),mirror=id===sym.Background||id===sym.MenuBackground,wide=id===sym.ScreenMask||flash.has(id);if(!mirror&&!wide)return tag(t,x);
+  const o=[x.subarray(0,4)];for(const[k,y]of read(x,4)){
+   if(wide&&k===26&&(y[0]&6)===6&&!(y[0]&1)){let p=5;/* old identity matrix: 00000 bits, one byte */const n=y[p]>>1&31;p+=(2+5+2*n+7)>>3;o.push(tag(26,cat([y.subarray(0,5),mat(3,-700),y.subarray(p)])))}
+   else{o.push(tag(k,y));if(mirror&&k===26&&y[0]&2){const ch=dv(y).getUint16(3,true),first=!(y[0]&1);o.push(place(101,ch,first&&mat(-1,1)),place(102,ch,first&&mat(-1,1399)))}
+    if(mirror&&k===28)for(const d of [101,102])o.push(tag(28,new Uint8Array([d,0])))}}
+  return tag(39,cat(o))});
+ const body=cat([b.subarray(0,start),...out]),h=new Uint8Array(8);h.set([70,87,83,u[3]]);new DataView(h.buffer).setUint32(4,body.length+8,true);return cat([h,body]).buffer}
+
+let cur=null,player=null;const held=new Map;
+const fire=(k,type)=>{if(!player)return;const[key,code,kc]=KEYS[k];const e=new KeyboardEvent(type,{key,code,keyCode:kc,which:kc,bubbles:true,cancelable:true,composed:true});player.dispatchEvent(e)};
+const press=k=>{const n=held.get(k)||0;held.set(k,n+1);if(!n){player?.focus({preventScroll:true});fire(k,'keydown')}};
+const release=k=>{const n=(held.get(k)||0)-1;if(n>0)held.set(k,n);else if(held.delete(k))fire(k,'keyup')};
+const releaseAll=()=>{for(const k of [...held.keys()]){held.delete(k);fire(k,'keyup')}};
+
+/* Mods: extra files merged into a game's own folder. */
+let mg=null;const kids=()=>{$('mt').textContent=mg.name+' modları';const m=$('mmain'),l=$('mf');m.textContent=l.textContent='';
+ for(const f of mg.files){if(isSwf(f.data)){const o=document.createElement('option');o.value=o.textContent=f.name;m.append(o)}
+  const c=document.createElement('div'),b=document.createElement('div'),n=document.createElement('b');c.className='g';b.className='p';b.style.cssText='flex:1;padding:12px 16px';n.textContent=f.name;b.append(n);c.append(b);
+  if(f.name!==mg.main){const x=document.createElement('button');x.className='d';x.textContent='Sil';x.onclick=()=>{mg.files=mg.files.filter(y=>y!==f);keep()};c.append(x)}l.append(c)}m.value=mg.main};
+const keep=async()=>{mg.size=mg.files.reduce((n,f)=>n+f.data.byteLength,0);try{await put(mg)}catch(e){$('mmsg').textContent='Kaydedilemedi: '+e.message}kids()};
+const openMods=g=>{mg=g;$('mmsg').textContent='';$('mods').hidden=false;kids()};
+$('madd').onclick=()=>$('mfile').click();$('mdone').onclick=()=>{$('mods').hidden=true;draw()};$('mmain').onchange=e=>{mg.main=e.target.value;keep()};
+$('mfile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let n=0;const bad=[],dir=mg.main.includes('/')?mg.main.slice(0,mg.main.lastIndexOf('/')+1):'';
+ for(const f of fs)try{const d=await f.arrayBuffer(),h=new Uint8Array(d,0,Math.min(2,d.byteLength));if(h[0]===82&&h[1]===97)throw Error('RAR açılmıyor, ZIP olarak kaydet');
+  for(const x of h[0]===80&&h[1]===75?await unzip(d):[{name:f.name,data:d}]){x.name=dir+x.name;const i=mg.files.findIndex(y=>y.name.toLowerCase()===x.name.toLowerCase());if(i<0)mg.files.push(x);else{x.name=mg.files[i].name;mg.files[i]=x}n++}}catch(er){bad.push(f.name+': '+er.message)}
+ await keep();$('mmsg').textContent=[n?n+' dosya eklendi.':'',...bad].join(' ')};
+
+const isSdt=g=>/deepthroat|sdt/i.test(g.name+g.main);
+async function start(g){if(isSdt(g)&&g.set.wide===undefined&&g.set.v)g.set={...g.set,fit:'genis',wide:1};if(g.set.v!==2)g.set={...DEF,...g.set,pad:false,v:2};if(g.set.touch===undefined){/* older saves; wheel-zoom games get in-game pinch */
+  const sdt=isSdt(g);g.set={...g.set,touch:'gez',pinch:sdt?'oyun':'resim',mk:sdt?'O':''};put(g).catch(()=>{})}
+ cur=g;menuOpen=false;view={z:1,x:0,y:0};place();$('top').classList.remove('open');files=g.files;missing.clear();const s=g.set;ratio=+s.res;$('home').hidden=true;$('play').hidden=false;$('set').hidden=true;$('pick').hidden=true;layout();stop();
+ player=window.RufflePlayer.newest().createPlayer();$('stage').append(player);
+ const dir=g.main.includes('/')?g.main.slice(0,g.main.lastIndexOf('/')+1):'';
+ const me=player;let data=g.files.find(f=>f.name===g.main).data.slice(0),wide=null;
+ if(s.fit==='genis'){try{wide=await widen(data)}catch(e){console.error(e)}if(me!==player)return;if(!wide)s.fit='showAll';layout()}
+ const c={data:wide||data,swfFileName:g.main.split('/').pop(),base:new URL('oyun/'+g.id+'/'+dir,document.baseURI).href,autoplay:'on',unmuteOverlay:'visible',letterbox:wide?'off':'on',scale:wide?'showAll':s.fit,forceScale:true,splashScreen:false,quality:s.res==='1'?'low':s.res==='3'?'high':'medium',allowScriptAccess:false,openUrlMode:'confirm',contextMenu:'off',warnOnUnsupportedContent:false,showSwfDownload:false};
+ if(+s.fps)c.frameRate=+s.fps;if(s.ren)c.preferredRenderer=s.ren;
+ const api=me.ruffle?me.ruffle():me;Promise.resolve(api.load(c)).then(()=>me===player&&me.focus({preventScroll:true})).catch(e=>{quit();say('Oyun açılamadı: '+(e.message||e))})}
+function stop(){releaseAll();if(player){player.remove();player=null}}
+function quit(){closePick(true);stop();cur=files=null;$('play').hidden=true;$('home').hidden=false;say(missing.size?'Oyun şu dosyaları aradı ama bulamadı: '+[...missing].slice(0,5).join(', ')+'. Hepsini aynı ZIP içine koy.':'')}
+
+/* Touch acts as a mouse whose cursor stays where the finger left it, so hover menus stay open. */
+let menuOpen=false,view={z:1,x:0,y:0};
+const canvas=()=>player?.shadowRoot?.querySelector('canvas');
+const mouse=(type,x,y,btn=0)=>{const c=canvas();if(!c)return;
+ if(cur?.set.fit==='genis'&&view.z===1){/* side areas act as the edge of the original frame */const q=$('stage').getBoundingClientRect(),t=$('play').classList.contains('rot'),h=(t?q.width:q.height)*7/12-1,m=t?q.top+q.height/2:q.left+q.width/2,k=v=>Math.min(m+h,Math.max(m-h,v));if(t)y=k(y);else x=k(x)}
+ c.dispatchEvent(new PointerEvent(type,{clientX:x,clientY:y,pointerId:1,pointerType:'mouse',isPrimary:true,button:type==='pointermove'?-1:0,buttons:btn,bubbles:true,cancelable:true,composed:true}))};
+const wheel=(up,x,y)=>canvas()?.dispatchEvent(new WheelEvent('wheel',{deltaY:up?-100:100,deltaMode:0,clientX:x,clientY:y,bubbles:true,cancelable:true,composed:true}));
+/* Point given as a fraction of the picture, correct when the page is turned sideways. */
+const at=(fx,fy)=>{const r=$('stage').getBoundingClientRect();return $('play').classList.contains('rot')?[r.right-fy*r.width,r.top+fx*r.height]:[r.left+fx*r.width,r.top+fy*r.height]};
+const place=()=>{const s=$('stage').style;s.transformOrigin='0 0';s.transform=view.z===1?'':`translate(${view.x}px,${view.y}px) scale(${view.z})`};
+{const T=$('tl'),F=new Map;let down=false,moved=false,timer=0,pinch=null,busy=0,last=[0,0];
+ const local=(x,y)=>$('play').classList.contains('rot')?[y,innerWidth-x]:[x,y];
+ const lift=()=>{clearTimeout(timer);if(down){down=false;mouse('pointerup',...last)}};
+ const two=()=>{const[a,b]=[...F.values()];return{d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,x:(a[0]+b[0])/2,y:(a[1]+b[1])/2}};
+ T.onpointerdown=e=>{e.preventDefault();try{T.setPointerCapture(e.pointerId)}catch{}F.set(e.pointerId,[e.clientX,e.clientY]);
+  if(F.size===2){lift();moved=true;pinch={...two(),v:{...view}};return}if(F.size>2)return;
+  $('top').classList.remove('open');player?.focus({preventScroll:true});moved=false;last=[e.clientX,e.clientY];mouse('pointermove',...last);
+  const press=()=>{down=true;mouse('pointerdown',...last,1)};timer=setTimeout(press,cur.set.touch==='gez'?240:45)};
+ T.onpointermove=e=>{if(!F.has(e.pointerId))return;const o=F.get(e.pointerId);F.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pinch){if(F.size<2)return;const n=two();
+   if(cur.set.pinch==='oyun'){while(n.d/pinch.d>1.07){pinch.d*=1.07;wheel(true,...last)}while(n.d/pinch.d<1/1.07){pinch.d/=1.07;wheel(false,...last)}}
+   else{const z=Math.min(4,Math.max(1,pinch.v.z*n.d/pinch.d)),[cx,cy]=local(pinch.x,pinch.y),[nx,ny]=local(n.x,n.y),k=z/pinch.v.z,W=T.clientWidth,H=T.clientHeight;
+    view={z,x:Math.min(0,Math.max(W-W*z,nx-(cx-pinch.v.x)*k)),y:Math.min(0,Math.max(H-H*z,ny-(cy-pinch.v.y)*k))};place()}return}
+  if(!moved&&Math.hypot(e.clientX-last[0],e.clientY-last[1])<8)return;
+  if(!moved){moved=true;if(!down&&cur.set.touch==='gez')clearTimeout(timer);else if(!down){clearTimeout(timer);down=true;mouse('pointerdown',...last,1)}}
+  last=[e.clientX,e.clientY];mouse('pointermove',...last,down?1:0)};
+ T.onpointerup=T.onpointercancel=e=>{if(!F.delete(e.pointerId))return;if(pinch){if(!F.size)pinch=null;return}
+  if(down)lift();else{clearTimeout(timer);if(!moved&&e.type==='pointerup'){const p=[...last];setTimeout(()=>mouse('pointerdown',...p,1),45);setTimeout(()=>mouse('pointerup',...p),110)}}};
+ for(const t of ['touchstart','touchmove'])T.addEventListener(t,e=>e.preventDefault(),{passive:false})}
+/* iOS blocks synthetic file-input clicks from Ruffle (because #tl delays taps) and greys out .swf when accept is set.
+   Intercept Ruffle's file picker to let the user pick from saved Mods with one tap or open iOS Files with a real tap. */
+let pickInp=null;const nativeClick=HTMLInputElement.prototype.click;
+function dropTmp(inp){if(inp?._tmp){delete inp._tmp;setTimeout(()=>inp.remove(),1000)}}
+function closePick(cancel){const inp=pickInp;pickInp=null;$('pick').hidden=true;
+ if(inp){if(cancel)try{inp.dispatchEvent(new Event('cancel'))}catch{}dropTmp(inp)}
+ player?.focus({preventScroll:true})}
+function sendFileToRuffle(inp,name,buf){const base=name.replace(/\\/g,'/').split('/').pop(),f=new File([buf.slice(0)],base,{type:mime(base),lastModified:Date.now()});
+ const dt=new DataTransfer();dt.items.add(f);
+ try{inp.files=dt.files}catch{Object.defineProperty(inp,'files',{value:dt.files,configurable:true})}
+ pickInp=null;$('pick').hidden=true;dropTmp(inp);
+ inp.dispatchEvent(new Event('change',{bubbles:true}));player?.focus({preventScroll:true})}
+function openPick(inp){if(pickInp&&pickInp!==inp)closePick(true);pickInp=inp;releaseAll();
+ const pl=$('pl');pl.textContent='';
+ const mods=(cur?.files||[]).filter(f=>f.name!==cur.main).sort((a,b)=>(isSwf(b.data)-isSwf(a.data))||a.name.localeCompare(b.name));
+ for(const f of mods){const b=document.createElement('button');b.textContent=f.name;b.onclick=()=>pickInp&&sendFileToRuffle(pickInp,f.name,f.data);pl.append(b)}
+ $('pnote').textContent=mods.length?'Kayıtlı modlardan birine dokun ya da yukarıdan telefondan seç.':'Kayıtlı mod yok. Yukarıdan telefondan seçebilir veya ana ekrandaki Modlar kısmından kalıcı olarak ekleyebilirsin.';
+ $('pick').hidden=false}
+$('pcancel').onclick=()=>closePick(true);
+$('pbtn').onclick=()=>{if(!pickInp)return;const inp=pickInp;
+ const done=()=>{if(pickInp===inp)closePick(false);else dropTmp(inp)};
+ inp.addEventListener('change',done,{once:true});inp.addEventListener('cancel',done,{once:true});
+ if(!inp.isConnected){inp.style.display='none';inp._tmp=1;document.body.append(inp)}
+ inp.removeAttribute('accept');nativeClick.call(inp)};
+HTMLInputElement.prototype.click=function(){if(this.type==='file'){this.removeAttribute('accept');
+ if(cur&&this!==$('file')&&this!==$('mfile')){openPick(this);return}}return nativeClick.call(this)};
+
+const btns=[0,1,2,3].map(i=>{const b=document.createElement('div');b.className='k';b.setAttribute('role','button');$('pad').append(b);let id=null,k=null;
+ b.onpointerdown=e=>{e.preventDefault();if(id!==null)return;id=e.pointerId;b.setPointerCapture(id);k=cur.set.b[i];b.classList.add('on');press(k)};
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{if(e.pointerId!==id)return;id=null;b.classList.remove('on');release(k)};return b});
+{const d=$('dp'),ar=[...d.children];let id=null,on=[];
+ const upd=e=>{let n=[];if(e){const r=d.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;if(Math.hypot(x,y)>r.width*.12){const a=Math.atan2(y,x)*180/Math.PI,o=(Math.round(a/45)+8)%8;n=[[1],[1,2],[2],[2,3],[3],[3,0],[0],[0,1]][o]}}
+  const D=DIR[cur?.set.dir||'ok'],w=n.map(i=>D[i]);for(const k of on)if(!w.includes(k))release(k);for(const k of w)if(!on.includes(k))press(k);on=w;ar.forEach((a,i)=>a.classList.toggle('on',n.includes(i)))};
+ d.onpointerdown=e=>{e.preventDefault();if(id!==null)return;id=e.pointerId;d.setPointerCapture(id);upd(e)};d.onpointermove=e=>{if(e.pointerId===id)upd(e)};
+ d.onpointerup=d.onpointercancel=d.onlostpointercapture=e=>{if(e.pointerId===id){id=null;upd()}}}
+for(const t of ['touchstart','touchmove'])$('pad').addEventListener(t,e=>e.preventDefault(),{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+
+function layout(){if(!cur)return;const s=cur.set,z=s.size/100,P=innerHeight>innerWidth,d=(P?Math.min(170,innerWidth*.42):Math.min(150,innerWidth*.18))*z,q=(P?70:58)*z,dp=$('dp');
+ $('pad').hidden=!s.pad;$('stage').style.bottom=P&&!s.pad?'0':'';
+ $('play').classList.toggle('full',!s.pad);$('play').classList.toggle('rot',P&&!s.pad);$('gm').hidden=!s.mk;$('mode').textContent=s.touch==='gez'?'Parmak: gezdir':'Parmak: sürükle';$('fit').textContent={genis:'Sığdır',showAll:'Doldur',noBorder:'Esnet',exactFit:isSdt(cur)?'Geniş':'Sığdır'}[s.fit];
+ const L='calc(14px + env(safe-area-inset-left))',R=x=>`calc(${14+x}px + env(safe-area-inset-right))`,B=y=>`calc(${(P?30:16)+y}px + env(safe-area-inset-bottom))`;
+ dp.style.cssText=`width:${d}px;height:${d}px;left:${L};bottom:${B(P?q*.3:8)}`;
+ [...dp.children].forEach((a,i)=>a.style.cssText=[`top:8px`,`right:8px`,`bottom:8px`,`left:8px`][i]);
+ [[0,0],[q*1.1,0],[0,q*1.1],[q*1.1,q*1.1]].forEach(([x,y],i)=>{const b=btns[i],t=s.b[i];b.textContent=t;b.style.cssText=`width:${q}px;height:${q}px;right:${R(x)};bottom:${B(y)};font-size:${t.length>2?14:22}px`})}
+addEventListener('resize',layout);
+
+const save=()=>{if(cur&&!cur.demo)put(cur).catch(()=>{})};
+$('keys').innerHTML=[1,2,3,4].map(i=>`<label>Düğme ${i}<select id="s-b${i}">${Object.keys(KEYS).map(k=>`<option>${k}</option>`).join('')}</select></label>`).join('');
+$('s-mk').innerHTML='<option value="">Yok</option>'+Object.keys(KEYS).map(k=>`<option>${k}</option>`).join('');
+$('gear').onclick=()=>{releaseAll();const s=cur.set;$('s-dir').value=s.dir;$('s-size').value=s.size;$('s-res').value=s.res;$('s-fps').value=s.fps;$('s-ren').value=s.ren;$('s-pin').value=s.pinch;$('s-mk').value=s.mk;s.b.forEach((k,i)=>$('s-b'+(i+1)).value=k);$('set').hidden=false};
+$('set').oninput=()=>{const s=cur.set;s.dir=$('s-dir').value;s.size=+$('s-size').value;s.res=$('s-res').value;s.fps=$('s-fps').value;s.ren=$('s-ren').value;s.pinch=$('s-pin').value;s.mk=$('s-mk').value;s.b=[1,2,3,4].map(i=>$('s-b'+i).value);layout();save()};
+$('close').onclick=()=>{$('set').hidden=true;player?.focus({preventScroll:true})};$('apply').onclick=()=>start(cur);
+$('mode').onclick=()=>{cur.set.touch=cur.set.touch==='gez'?'bas':'gez';layout();save()};
+$('gm').onclick=()=>{$('top').classList.remove('open');menuOpen=!menuOpen;if(menuOpen){const k=cur.set.mk;press(k);setTimeout(()=>release(k),80);/* nudge the cursor so the menu notices it while sliding up */for(let i=0;i<9;i++)setTimeout(()=>mouse('pointermove',...at(i%2?.5:.503,.9)),i*150)}else mouse('pointermove',...at(.5,.08));cur.set.touch=menuOpen?'bas':'gez';layout()};
+$('menu').onclick=()=>$('top').classList.toggle('open');$('fit').onclick=()=>{cur.set.fit={genis:'showAll',showAll:'noBorder',noBorder:'exactFit',exactFit:isSdt(cur)?'genis':'showAll'}[cur.set.fit];save();start(cur)};
+$('hide').onclick=()=>{cur.set.pad=!cur.set.pad;layout();save()};$('exit').onclick=quit;
+$('add').onclick=()=>$('file').click();$('file').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)addFiles(f)};
+addEventListener('blur',releaseAll);document.addEventListener('visibilitychange',()=>document.hidden&&releaseAll());
+draw()}
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
