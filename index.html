@@ -60,6 +60,11 @@ h2{font-size:22px;margin:28px 0 10px}
 #set input{padding:0;accent-color:var(--red)}
 #set button{background:var(--red);color:#fff;border-radius:12px;padding:0 16px;font-weight:700}
 #set p{font-size:14px;margin:4px 0}
+#kb{position:absolute;z-index:2;bottom:0;left:0;right:0;pointer-events:none;display:flex;flex-direction:column;padding:0 max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+#play.rot #kb{padding:0 max(6px,env(safe-area-inset-bottom)) 4px max(6px,env(safe-area-inset-top))}
+#kb .kr{display:flex;height:var(--h)}#kb .kr>*{flex:1 1 0}#kb.num .kr{align-self:flex-end;width:34%}
+#kb .c{pointer-events:auto;touch-action:none;display:grid;place-items:center;border:1.5px solid transparent;background:rgba(255,243,220,calc(var(--o)*.45)) padding-box;box-shadow:inset 0 0 0 1px rgba(255,243,220,calc(var(--o)*.9));border-radius:9px;color:rgba(255,255,255,calc(.25 + var(--o)));font-weight:700;font-size:15px;line-height:1;text-shadow:0 1px 3px #000;overflow:hidden;white-space:nowrap}
+#kb .c.s{font-size:11px}#kb .c.on,#kb .c.lock{background:var(--sun) padding-box;color:var(--ink);text-shadow:none}
 #pick{position:absolute;inset:0;z-index:3;background:#000a;display:grid;place-items:center;padding:16px;touch-action:pan-y}
 #pick>div{width:100%;max-width:440px;max-height:85%;overflow:auto;background:var(--cream);color:var(--ink);border-radius:20px;padding:16px 18px}
 #pick .r{display:flex;align-items:center;gap:10px;margin:0 0 10px}#pick h2{margin:0;flex:1;font-size:20px}
@@ -70,10 +75,12 @@ h2{font-size:22px;margin:28px 0 10px}
 </style>
 <div id="play" hidden><div id="stage"></div><div id="tl"></div>
 <div id="pad"><div id="dp" class="k"><i>▲</i><i>▶</i><i>▼</i><i>◀</i></div></div>
+<div id="kb" hidden></div>
 <div id="top"><button id="menu" aria-label="Menü">≡</button><button id="exit">Çık</button><button id="gm">Oyun menüsü</button><button id="mode"></button><button id="fit">Doldur</button><button id="hide">Tuşlar</button><button id="gear">Ayar</button></div>
 <div id="set" hidden><div class="r"><h2>Oyun ayarları</h2><button id="close">Tamam</button></div>
 <div class="r"><label>Yön tuşları<select id="s-dir"><option value="ok">Ok tuşları</option><option value="wasd">WASD</option></select></label>
-<label>Tuş boyutu<input id="s-size" type="range" min="70" max="140"></label></div>
+<label>Tuş boyutu<input id="s-size" type="range" min="70" max="140"></label>
+<label>Klavye görünürlüğü<input id="s-op" type="range" min="10" max="100"></label></div>
 <div class="r" id="keys"></div>
 <div class="r"><label>Görüntü<select id="s-res"><option value="1">Hızlı</option><option value="1.5">Dengeli</option><option value="3">Keskin</option></select></label>
 <label>İki parmak<select id="s-pin"><option value="oyun">Oyun içi zum</option><option value="resim">Resmi büyüt</option></select></label>
@@ -94,8 +101,15 @@ const $=i=>document.getElementById(i),WASM='ruffle_web_bg.QDRSAAAZ.wasm';
 const KEYS={Boşluk:[' ','Space',32],Enter:['Enter','Enter',13],Ctrl:['Control','ControlLeft',17],Shift:['Shift','ShiftLeft',16],Esc:['Escape','Escape',27],Tab:['Tab','Tab',9],'▲':['ArrowUp','ArrowUp',38],'▶':['ArrowRight','ArrowRight',39],'▼':['ArrowDown','ArrowDown',40],'◀':['ArrowLeft','ArrowLeft',37]};
 for(const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')KEYS[c]=[c.toLowerCase(),'Key'+c,c.charCodeAt(0)];
 for(const c of '0123456789')KEYS[c]=[c,'Digit'+c,48+ +c];
+for(let i=1;i<13;i++)KEYS['F'+i]=['F'+i,'F'+i,111+i];
+for(const [n,k,c,w] of [['Alt','Alt','AltLeft',18],['Caps','CapsLock','CapsLock',20],['Sil ←','Backspace','Backspace',8],['Del','Delete','Delete',46],['Ins','Insert','Insert',45],['Home','Home','Home',36],['End','End','End',35],['PgUp','PageUp','PageUp',33],['PgDn','PageDown','PageDown',34],
+ ['`','`','Backquote',192],['-','-','Minus',189],['=','=','Equal',187],['[','[','BracketLeft',219],[']',']','BracketRight',221],['\\','\\','Backslash',220],[';',';','Semicolon',186],["'","'",'Quote',222],[',',',','Comma',188],['.','.','Period',190],['/','/','Slash',191],
+ ['Num +','+','NumpadAdd',107],['Num -','-','NumpadSubtract',109],['Num *','*','NumpadMultiply',106],['Num /','/','NumpadDivide',111],['Num .','.','NumpadDecimal',110],['Num Enter','Enter','NumpadEnter',13]])KEYS[n]=[k,c,w];
+for(let i=0;i<10;i++)KEYS['Num '+i]=[''+i,'Numpad'+i,96+i];
+/* What a key types while Shift is held. */
+const SH={1:'!',2:'@',3:'#',4:'$',5:'%',6:'^',7:'&',8:'*',9:'(',0:')','`':'~','-':'_','=':'+','[':'{',']':'}','\\':'|',';':':',"'":'"',',':'<','.':'>','/':'?'};
 const DIR={ok:['▲','▶','▼','◀'],wasd:['W','D','S','A']};
-const DEF={dir:'ok',size:100,res:'1.5',fps:'0',ren:'',b:['Boşluk','Z','X','Enter'],pad:false,fit:'showAll',v:2,touch:'gez',pinch:'resim',mk:''};
+const DEF={dir:'ok',size:100,res:'1.5',fps:'0',ren:'',b:['Boşluk','Z','X','Enter'],pad:false,kb:false,op:45,fit:'showAll',v:2,touch:'gez',pinch:'resim',mk:''};
 const DEMO='RldTBscFAABwAA+gAAC7gAAeAgB/AgMAAAAYJFS/ACsAAAABAHAAD6AnYLuAAQDWeDwAEA4AAAJ2H6PoAAAfQAAA8D7wYAAAfQAA/EAAvwApAAAAAgBVgKBJCgABAP/svgAQDgAAH8kfoCgAXx9/sD/YPv9gAFB9AUD9CAC/ACgAAAADADgHgB4AAQD///8AEA4AAAAAH6AHgAAfQAAADz7/4gAAfQAA/8QA/wkgAAAABAABAL8GCgAAAAYBAAIAIAAAAAB/AAAAAAA/AAAAAAC/BgoAAAAGAQABACAAAAAAvwYKAAAABgIAAwAgE4gM0L8GCgAAAAYDAAMAIAjoHYi/BgoAAAAGBAADACAgWBPYvwYKAAAABgUAAwAgDSAEYL8GCgAAAAYGAAMAIAYYAZC/BgoAAAAGBwADACAg0BaovwYKAAAABggAAwAgF+ggqL8GCgAAAAYJAAMAIAV4CYi/BgoAAAAGCgADACAqWBYwvwYKAAAABgsAAwAgHYgLuL8GCgAAAAYMAAMAIA6IIcC/BgoAAAAGDQADACAJOAtAvwYKAAAABg4AAwAgEdABuL8GCgAAAAYPAAMAIDQIIPi/BgoAAAAGEAADACAVkCCovwYKAAAABhEAAwAgFoAIcL8GCgAAAAYSAAMAIA3oDSC/BgoAAAAGEwADACAX6BnIvwYKAAAABhQAAwAgOzgi2L8GCgAAAAYVAAMAIB54BDi/BgoAAAAGFgADACAxOA44vwYKAAAABhcAAwAgNmAQQL8GCgAAAAYYAAMAIClACqC/BgoAAAAGGQADACAPAAqgvwYKAAAABhoAAwAgJpgL4L8GCgAAAAYbAAMAIAfQIXC/BgwAAAAmPAAEACAfQBdwcAA/A4sBAACWDwAHJQAAAAcBAAAAAEtleQAclggAAGlzRG93bgBSEp0CACcAlgMAAHAAHJYEAABfeACWAwAAcAAclgQAAF94AE6WBQAH+v///0dPlg8ABycAAAAHAQAAAABLZXkAHJYIAABpc0Rvd24AUhKdAgAnAJYDAABwAByWBAAAX3gAlgMAAHAAHJYEAABfeABOlgUABwYAAABHT5YPAAcmAAAABwEAAAAAS2V5AByWCAAAaXNEb3duAFISnQIAJwCWAwAAcAAclgQAAF95AJYDAABwAByWBAAAX3kATpYFAAf6////R0+WDwAHKAAAAAcBAAAAAEtleQAclggAAGlzRG93bgBSEp0CACcAlgMAAHAAHJYEAABfeQCWAwAAcAAclgQAAF95AE6WBQAHBgAAAEdPlg8AByAAAAAHAQAAAABLZXkAHJYIAABpc0Rvd24AUhKdAgA1AJYDAABwAByWCwAAX3JvdGF0aW9uAJYDAABwAByWCwAAX3JvdGF0aW9uAE6WBQAHDAAAAEdPAH8AAAAAAD8DiwEAAJYPAAclAAAABwEAAAAAS2V5AByWCAAAaXNEb3duAFISnQIAJwCWAwAAcAAclgQAAF94AJYDAABwAByWBAAAX3gATpYFAAf6////R0+WDwAHJwAAAAcBAAAAAEtleQAclggAAGlzRG93bgBSEp0CACcAlgMAAHAAHJYEAABfeACWAwAAcAAclgQAAF94AE6WBQAHBgAAAEdPlg8AByYAAAAHAQAAAABLZXkAHJYIAABpc0Rvd24AUhKdAgAnAJYDAABwAByWBAAAX3kAlgMAAHAAHJYEAABfeQBOlgUAB/r///9HT5YPAAcoAAAABwEAAAAAS2V5AByWCAAAaXNEb3duAFISnQIAJwCWAwAAcAAclgQAAF95AJYDAABwAByWBAAAX3kATpYFAAcGAAAAR0+WDwAHIAAAAAcBAAAAAEtleQAclggAAGlzRG93bgBSEp0CADUAlgMAAHAAHJYLAABfcm90YXRpb24AlgMAAHAAHJYLAABfcm90YXRpb24ATpYFAAcMAAAAR08AfwAAAAAAPwAAAAAA';
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const say=t=>{$('msg').hidden=!t;$('msg').textContent=t||''};
@@ -176,8 +190,9 @@ async function widen(buf){const u=new Uint8Array(buf);let b;if(u[0]===67)b=new U
   return tag(39,cat(o))});
  const body=cat([b.subarray(0,start),...out]),h=new Uint8Array(8);h.set([70,87,83,u[3]]);new DataView(h.buffer).setUint32(4,body.length+8,true);return cat([h,body]).buffer}
 
-let cur=null,player=null;const held=new Map;
-const fire=(k,type)=>{if(!player)return;const[key,code,kc]=KEYS[k];const e=new KeyboardEvent(type,{key,code,keyCode:kc,which:kc,bubbles:true,cancelable:true,composed:true});player.dispatchEvent(e)};
+let cur=null,player=null,caps=false;const held=new Map;
+const fire=(k,type)=>{if(!player)return;let[key,code,kc]=KEYS[k];const sh=held.has('Shift');if(key.length===1&&!code.startsWith('Numpad'))key=/[a-z]/.test(key)?(sh!==caps?key.toUpperCase():key):sh&&SH[key]||key;
+ const e=new KeyboardEvent(type,{key,code,location:code.startsWith('Numpad')?3:0,shiftKey:sh,ctrlKey:held.has('Ctrl'),altKey:held.has('Alt'),keyCode:kc,which:kc,bubbles:true,cancelable:true,composed:true});player.dispatchEvent(e)};
 const press=k=>{const n=held.get(k)||0;held.set(k,n+1);if(!n){player?.focus({preventScroll:true});fire(k,'keydown')}};
 const release=k=>{const n=(held.get(k)||0)-1;if(n>0)held.set(k,n);else if(held.delete(k))fire(k,'keyup')};
 const releaseAll=()=>{for(const k of [...held.keys()]){held.delete(k);fire(k,'keyup')}};
@@ -274,11 +289,24 @@ const btns=[0,1,2,3].map(i=>{const b=document.createElement('div');b.className='
  d.onpointerdown=e=>{e.preventDefault();if(id!==null)return;id=e.pointerId;d.setPointerCapture(id);upd(e)};d.onpointermove=e=>{if(e.pointerId===id)upd(e)};
  d.onpointerup=d.onpointercancel=d.onlostpointercapture=e=>{if(e.pointerId===id){id=null;upd()}}}
 for(const t of ['touchstart','touchmove'])$('pad').addEventListener(t,e=>e.preventDefault(),{passive:false});
+
+/* Full PC keyboard drawn over the game. "name:width" is a wider key, a bare number is a gap that lets touches through. */
+{const K=$('kb'),A=['Esc 0.5 F1 F2 F3 F4 0.3 F5 F6 F7 F8 0.3 F9 F10 F11 F12 0.4 Ins Del','` 1 2 3 4 5 6 7 8 9 0 - = Sil_←:1.8 Home','Tab:1.4 Q W E R T Y U I O P [ ] \\:1.4 End','Caps:1.7 A S D F G H J K L ; \' Enter:2.1 PgUp','Shift:2.2 Z X C V B N M , . / Shift:1.6 ▲ PgDn','Ctrl:1.4 Alt:1.4 Boşluk:6.4 Alt:1.2 Ctrl:1.2 123:1.2 ◀ ▼ ▶'],
+ N=['ABC Num_/ Num_* Num_-','Num_7 Num_8 Num_9 Num_+','Num_4 Num_5 Num_6 Sil_←','Num_1 Num_2 Num_3 Num_Enter','Num_0:2 Num_. Boşluk'];
+ const show=num=>{K.textContent='';K.classList.toggle('num',num);for(const row of num?N:A){const R=document.createElement('div');R.className='kr';K.append(R);for(const t of row.split(' ')){
+  const el=document.createElement('div');R.append(el);if(/^0\.\d$/.test(t)){el.style.flexGrow=t;continue}
+  const[n,w]=t.split(':'),k=n.replace('_',' '),tx=k.replace(/^Num /,'');el.className='c'+(tx.length>1?' s':'');el.style.flexGrow=w||1;el.textContent=tx;el.setAttribute('role','button');
+  if(k==='123'||k==='ABC'){el.onpointerdown=e=>{e.preventDefault();releaseAll();show(!num)};continue}
+  if(k==='Caps')el.classList.toggle('lock',caps);
+  let id=null,rep=0;el.onpointerdown=e=>{e.preventDefault();if(id!==null)return;id=e.pointerId;try{el.setPointerCapture(id)}catch{}if(k==='Caps')el.classList.toggle('lock',caps=!caps);el.classList.add('on');press(k);
+   if(k==='Sil ←'||k==='Del'){const go=()=>{if(!held.has(k))return;fire(k,'keydown');rep=setTimeout(go,60)};rep=setTimeout(go,450)}};
+  el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{if(e.pointerId!==id)return;id=null;clearTimeout(rep);el.classList.remove('on');release(k)}}}};
+ show(false);for(const t of ['touchstart','touchmove'])K.addEventListener(t,e=>e.preventDefault(),{passive:false})}
 document.addEventListener('gesturestart',e=>e.preventDefault());
 
 function layout(){if(!cur)return;const s=cur.set,z=s.size/100,P=innerHeight>innerWidth,d=(P?Math.min(170,innerWidth*.42):Math.min(150,innerWidth*.18))*z,q=(P?70:58)*z,dp=$('dp');
- $('pad').hidden=!s.pad;$('stage').style.bottom=P&&!s.pad?'0':'';
- $('play').classList.toggle('full',!s.pad);$('play').classList.toggle('rot',P&&!s.pad);$('gm').hidden=!s.mk;$('mode').textContent=s.touch==='gez'?'Parmak: gezdir':'Parmak: sürükle';$('fit').textContent={genis:'Sığdır',showAll:'Doldur',noBorder:'Esnet',exactFit:isSdt(cur)?'Geniş':'Sığdır'}[s.fit];
+ $('pad').hidden=!s.pad;$('kb').hidden=!s.kb||s.pad;$('hide').textContent='Tuşlar: '+(s.pad?'kumanda':s.kb?'klavye':'kapalı');$('stage').style.bottom=P&&!s.pad?'0':'';
+ $('play').classList.toggle('full',!s.pad);$('play').classList.toggle('rot',P&&!s.pad);$('kb').style.setProperty('--h',Math.min(38*z,$('play').clientHeight*.14)+'px');$('kb').style.setProperty('--o',(s.op??45)/100);$('gm').hidden=!s.mk;$('mode').textContent=s.touch==='gez'?'Parmak: gezdir':'Parmak: sürükle';$('fit').textContent={genis:'Sığdır',showAll:'Doldur',noBorder:'Esnet',exactFit:isSdt(cur)?'Geniş':'Sığdır'}[s.fit];
  const L='calc(14px + env(safe-area-inset-left))',R=x=>`calc(${14+x}px + env(safe-area-inset-right))`,B=y=>`calc(${(P?30:16)+y}px + env(safe-area-inset-bottom))`;
  dp.style.cssText=`width:${d}px;height:${d}px;left:${L};bottom:${B(P?q*.3:8)}`;
  [...dp.children].forEach((a,i)=>a.style.cssText=[`top:8px`,`right:8px`,`bottom:8px`,`left:8px`][i]);
@@ -288,13 +316,13 @@ addEventListener('resize',layout);
 const save=()=>{if(cur&&!cur.demo)put(cur).catch(()=>{})};
 $('keys').innerHTML=[1,2,3,4].map(i=>`<label>Düğme ${i}<select id="s-b${i}">${Object.keys(KEYS).map(k=>`<option>${k}</option>`).join('')}</select></label>`).join('');
 $('s-mk').innerHTML='<option value="">Yok</option>'+Object.keys(KEYS).map(k=>`<option>${k}</option>`).join('');
-$('gear').onclick=()=>{releaseAll();const s=cur.set;$('s-dir').value=s.dir;$('s-size').value=s.size;$('s-res').value=s.res;$('s-fps').value=s.fps;$('s-ren').value=s.ren;$('s-pin').value=s.pinch;$('s-mk').value=s.mk;s.b.forEach((k,i)=>$('s-b'+(i+1)).value=k);$('set').hidden=false};
-$('set').oninput=()=>{const s=cur.set;s.dir=$('s-dir').value;s.size=+$('s-size').value;s.res=$('s-res').value;s.fps=$('s-fps').value;s.ren=$('s-ren').value;s.pinch=$('s-pin').value;s.mk=$('s-mk').value;s.b=[1,2,3,4].map(i=>$('s-b'+i).value);layout();save()};
+$('gear').onclick=()=>{releaseAll();const s=cur.set;$('s-dir').value=s.dir;$('s-size').value=s.size;$('s-op').value=s.op??45;$('s-res').value=s.res;$('s-fps').value=s.fps;$('s-ren').value=s.ren;$('s-pin').value=s.pinch;$('s-mk').value=s.mk;s.b.forEach((k,i)=>$('s-b'+(i+1)).value=k);$('set').hidden=false};
+$('set').oninput=()=>{const s=cur.set;s.dir=$('s-dir').value;s.size=+$('s-size').value;s.op=+$('s-op').value;s.res=$('s-res').value;s.fps=$('s-fps').value;s.ren=$('s-ren').value;s.pinch=$('s-pin').value;s.mk=$('s-mk').value;s.b=[1,2,3,4].map(i=>$('s-b'+i).value);layout();save()};
 $('close').onclick=()=>{$('set').hidden=true;player?.focus({preventScroll:true})};$('apply').onclick=()=>start(cur);
 $('mode').onclick=()=>{cur.set.touch=cur.set.touch==='gez'?'bas':'gez';layout();save()};
 $('gm').onclick=()=>{$('top').classList.remove('open');menuOpen=!menuOpen;if(menuOpen){const k=cur.set.mk;press(k);setTimeout(()=>release(k),80);/* nudge the cursor so the menu notices it while sliding up */for(let i=0;i<9;i++)setTimeout(()=>mouse('pointermove',...at(i%2?.5:.503,.9)),i*150)}else mouse('pointermove',...at(.5,.08));cur.set.touch=menuOpen?'bas':'gez';layout()};
 $('menu').onclick=()=>$('top').classList.toggle('open');$('fit').onclick=()=>{cur.set.fit={genis:'showAll',showAll:'noBorder',noBorder:'exactFit',exactFit:isSdt(cur)?'genis':'showAll'}[cur.set.fit];save();start(cur)};
-$('hide').onclick=()=>{cur.set.pad=!cur.set.pad;layout();save()};$('exit').onclick=quit;
+/* off, gamepad, keyboard */$('hide').onclick=()=>{releaseAll();const s=cur.set;if(s.pad){s.pad=false;s.kb=true}else if(s.kb)s.kb=false;else s.pad=true;layout();save()};$('exit').onclick=quit;
 $('add').onclick=()=>$('file').click();$('file').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)addFiles(f)};
 addEventListener('blur',releaseAll);document.addEventListener('visibilitychange',()=>document.hidden&&releaseAll());
 draw()}
